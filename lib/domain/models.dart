@@ -1,10 +1,10 @@
 class Hackathon {
-  const Hackathon({required this.id, required this.name, this.organizer, this.description, this.registrationDeadline, this.startDate, this.endDate, this.status = 'active', this.progress = 0, this.sourceUrl, this.eligibility, this.teamSize, this.prizes});
+  const Hackathon({required this.id, required this.name, this.organizer, this.description, this.registrationDeadline, this.startDate, this.endDate, this.status = 'active', this.progress = 0, this.sourceUrl, this.eligibility, this.teamSize, this.prizes, this.verificationStatus = 'awaiting_verification', this.eventMode, this.category, this.location, this.technology, this.importedFromUrl, this.sourceFilePath, this.projectUrl, this.achievement});
   final String id, name, status;
-  final String? organizer, description, sourceUrl, eligibility, teamSize, prizes;
+  final String? organizer, description, sourceUrl, eligibility, teamSize, prizes, verificationStatus, eventMode, category, location, technology, importedFromUrl, sourceFilePath, projectUrl, achievement;
   final DateTime? registrationDeadline, startDate, endDate;
   final double progress;
-  factory Hackathon.fromMap(Map<String, dynamic> m) => Hackathon(id: m['id'], name: m['name'] ?? 'Untitled hackathon', organizer: m['organizer'], description: m['description'], registrationDeadline: _date(m['registration_deadline']), startDate: _date(m['start_date']), endDate: _date(m['end_date']), status: m['status'] ?? 'active', progress: (m['progress'] as num?)?.toDouble() ?? 0, sourceUrl: m['source_url'], eligibility: m['eligibility'], teamSize: m['team_size'], prizes: m['prizes']);
+  factory Hackathon.fromMap(Map<String, dynamic> m) => Hackathon(id: m['id'], name: m['name'] ?? 'Untitled hackathon', organizer: m['organizer'], description: m['description'], registrationDeadline: _date(m['registration_deadline']), startDate: _date(m['start_date']), endDate: _date(m['end_date']), status: m['status'] ?? 'active', progress: (m['progress'] as num?)?.toDouble() ?? 0, sourceUrl: m['source_url'], eligibility: m['eligibility'], teamSize: m['team_size'], prizes: m['prizes'], verificationStatus: m['verification_status']??'awaiting_verification', eventMode: m['event_mode'], category: m['category'], location: m['location'], technology: m['technology'], importedFromUrl: m['imported_from_url'], sourceFilePath: m['source_file_path'], projectUrl: m['project_url'], achievement: m['achievement']);
   static DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse(v.toString());
 }
 class HackTask {

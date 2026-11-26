@@ -10,6 +10,7 @@ import 'presentation/hackathon_page.dart';
 import 'presentation/add_hackathon_page.dart';
 import 'presentation/explore_page.dart';
 import 'presentation/settings_page.dart';
+import 'presentation/history_page.dart';
 
 class HackMateApp extends ConsumerWidget {
   const HackMateApp({super.key});
@@ -22,6 +23,7 @@ class HackMateApp extends ConsumerWidget {
       GoRoute(path:'/add',builder:(c,s){final extra=s.extra; if(extra is Map){return AddHackathonPage(initialUrl:extra['url']?.toString(),initialText:extra['text']?.toString(),externallyDiscovered:extra['external']==true);} return const AddHackathonPage();}),
       GoRoute(path:'/explore',builder:(c,s)=>const ExplorePage()),
       GoRoute(path:'/settings',builder:(c,s)=>const SettingsPage()),
+      GoRoute(path:'/history',builder:(c,s)=>const HistoryPage()),
       GoRoute(path:'/hackathon/:id',builder:(c,s)=>HackathonPage(id:s.pathParameters['id']!)),
     ], redirect:(context,state){
       if(!configured && state.matchedLocation!='/setup') return '/setup';
