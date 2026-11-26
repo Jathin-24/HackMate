@@ -39,5 +39,8 @@ class HackathonRepository {
   Future<void> deleteTask(String id) async => client.from('tasks').delete().eq('id',id);
   Future<List<HackResource>> resources(String id) async { final rows=await client.from('resources').select().eq('hackathon_id',id).order('created_at'); return rows.map<HackResource>((r)=>HackResource.fromMap(r)).toList(); }
   Future<void> addResource(Map<String,dynamic> values) async { await client.from('resources').insert(values); }
+  Future<List<HackNote>> notes(String id) async { final rows=await client.from('notes').select().eq('hackathon_id',id).order('created_at',ascending:false); return rows.map<HackNote>((r)=>HackNote.fromMap(r)).toList(); }
   Future<void> addNote(String id,String body) async { await client.from('notes').insert({'hackathon_id':id,'body':body}); }
+  Future<void> updateNote(String id,String body) async { await client.from('notes').update({'body':body}).eq('id',id); }
+  Future<void> deleteNote(String id) async { await client.from('notes').delete().eq('id',id); }
 }

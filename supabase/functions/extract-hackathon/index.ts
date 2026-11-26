@@ -3,6 +3,15 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const isPrivateHost = (host:string) => {
+ const value=host.toLowerCase().replace(/^\[|\]$/g,"");
+ if(value==="localhost"||value.endsWith(".localhost")||value.endsWith(".local")||value.endsWith(".internal")||value==="::1"||value==="0.0.0.0") return true;
+ const octets=value.split(".").map(Number);
+ if(octets.length===4&&octets.every((n)=>Number.isInteger(n)&&n>=0&&n<=255)){
+  const [a,b]=octets; return a===10||a===127||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168);
+ }
+ return false;
+};
 const schema = { type:"OBJECT", properties:{ name:{type:"STRING"}, organizer:{type:"STRING"}, description:{type:"STRING"}, registration_deadline:{type:"STRING",description:"ISO 8601 date-time or empty string"}, start_date:{type:"STRING"}, end_date:{type:"STRING"}, eligibility:{type:"STRING"}, team_size:{type:"STRING"}, prizes:{type:"STRING"}, official_website:{type:"STRING"}, rounds:{type:"ARRAY",items:{type:"OBJECT",properties:{name:{type:"STRING"},deadline:{type:"STRING"},requirements:{type:"ARRAY",items:{type:"STRING"}}},required:["name","deadline","requirements"]}}, judging_criteria:{type:"ARRAY",items:{type:"STRING"}}, resource_links:{type:"ARRAY",items:{type:"STRING"}}, uncertainties:{type:"ARRAY",items:{type:"STRING"}}, field_evidence:{type:"OBJECT",properties:{name:{type:"STRING"},organizer:{type:"STRING"},registration_deadline:{type:"STRING"},start_date:{type:"STRING"},end_date:{type:"STRING"},eligibility:{type:"STRING"},team_size:{type:"STRING"},prizes:{type:"STRING"},official_website:{type:"STRING"}}} }, required:["name","organizer","description","registration_deadline","start_date","end_date","eligibility","team_size","prizes","official_website","rounds","judging_criteria","resource_links","uncertainties","field_evidence"] };
 serve(async (req)=>{
  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
@@ -25,7 +34,7 @@ serve(async (req)=>{
   }
   if (sourceUrl && !pdfPart) {
     let parsed:URL; try { parsed=new URL(sourceUrl); } catch { return new Response(JSON.stringify({error:"Source URL is invalid."}),{status:400,headers:{...cors,"Content-Type":"application/json"}}); }
-    if (parsed.protocol!=="https:" || parsed.username || parsed.password || !parsed.hostname || parsed.hostname==="localhost" || parsed.hostname.endsWith(".local")) return new Response(JSON.stringify({error:"Only public HTTPS event URLs are supported."}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
+    if (parsed.protocol!=="https:" || parsed.username || parsed.password || !parsed.hostname || isPrivateHost(parsed.hostname)) return new Response(JSON.stringify({error:"Only public HTTPS event URLs are supported."}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
     const tavilyKey=Deno.env.get("TAVILY_API_KEY");
     if (!tavilyKey && source.trim()===sourceUrl) return new Response(JSON.stringify({error:"URL extraction is not configured. Set TAVILY_API_KEY or paste the event description."}),{status:503,headers:{...cors,"Content-Type":"application/json"}});
     if (tavilyKey) {

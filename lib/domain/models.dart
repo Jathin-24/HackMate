@@ -17,7 +17,15 @@ class HackTask {
   factory HackTask.fromMap(Map<String,dynamic> m) => HackTask(id:m['id'], hackathonId:m['hackathon_id'], title:m['title'], description:m['description'], dueAt:m['due_at']==null?null:DateTime.tryParse(m['due_at']), priority:m['priority']??'medium', isDone:m['is_done']??false, parentId:m['parent_id'], roundName:m['round_name'], reminderMinutesBefore:(m['reminder_minutes_before'] as num?)?.toInt()??60);
 }
 class HackResource {
-  const HackResource({required this.id, required this.hackathonId, required this.title, required this.url, this.kind='link'});
+  const HackResource({required this.id, required this.hackathonId, required this.title, required this.url, this.kind='link', this.storagePath});
   final String id, hackathonId, title, url, kind;
-  factory HackResource.fromMap(Map<String,dynamic> m)=>HackResource(id:m['id'],hackathonId:m['hackathon_id'],title:m['title'],url:m['url'],kind:m['kind']??'link');
+  final String? storagePath;
+  factory HackResource.fromMap(Map<String,dynamic> m)=>HackResource(id:m['id'],hackathonId:m['hackathon_id'],title:m['title'],url:m['url']??'',kind:m['kind']??'link',storagePath:m['storage_path']);
+}
+
+class HackNote {
+  const HackNote({required this.id, required this.hackathonId, required this.body, this.createdAt});
+  final String id, hackathonId, body;
+  final DateTime? createdAt;
+  factory HackNote.fromMap(Map<String,dynamic> m) => HackNote(id:m['id'],hackathonId:m['hackathon_id'],body:m['body'],createdAt:m['created_at']==null?null:DateTime.tryParse(m['created_at'].toString()));
 }

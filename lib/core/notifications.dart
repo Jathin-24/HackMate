@@ -30,10 +30,11 @@ class NotificationService {
   Future<void> setDefaultMinutesBefore(int value) async { defaultMinutesBefore=value; final prefs=await SharedPreferences.getInstance(); await prefs.setInt('default_reminder_minutes',value); }
   Future<void> scheduleTask({required String taskId, required String title, required DateTime dueAt, required int minutesBefore}) async {
     final id=taskNotificationId(taskId);
-    if(!enabled){await _plugin.cancel(id);return;}
-    if(minutesBefore<=0){await _plugin.cancel(id);return;}
-    await schedule(id:id,title:'HackMate deadline',body:title,when:dueAt.subtract(Duration(minutes:minutesBefore)));
+    final overdueId=id ^ 0x40000000;
+    if(!enabled){await _plugin.cancel(id);await _plugin.cancel(overdueId);return;}
+    if(minutesBefore<=0){await _plugin.cancel(id);}else{await schedule(id:id,title:'HackMate deadline',body:title,when:dueAt.subtract(Duration(minutes:minutesBefore)));}
+    await schedule(id:overdueId,title:'Task overdue',body:'Still pending: $title',when:dueAt.add(const Duration(hours:1)));
   }
-  Future<void> cancelTask(String taskId) => _plugin.cancel(taskNotificationId(taskId));
+  Future<void> cancelTask(String taskId) async {final id=taskNotificationId(taskId);await _plugin.cancel(id);await _plugin.cancel(id ^ 0x40000000);}
   Future<void> cancel(int id) => _plugin.cancel(id);
 }

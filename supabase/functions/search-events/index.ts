@@ -70,7 +70,8 @@ Deno.serve(async (req) => {
 
   const terms = [query, 'hackathon', category, mode === 'any' ? '' : `${mode} event`, location, eligibility, teamSize, technology, deadline, prize].filter(Boolean);
   const finalQuery = terms.join(' ');
-  const cacheKey = await sha256(normalize(finalQuery));
+  const providerName = (Deno.env.get('DISCOVERY_SEARCH_PROVIDER') ?? 'tavily').toLowerCase();
+  const cacheKey = await sha256(`${providerName}|${normalize(finalQuery)}`);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const { data: cached } = await admin.from('discovery_cache').select('payload,expires_at')
     .eq('cache_key', cacheKey).maybeSingle();
@@ -83,7 +84,6 @@ Deno.serve(async (req) => {
     const quota = await admin.rpc('consume_discovery_quota', { p_user_id: userData.user.id });
     if (quota.error) return json({ error: 'Could not validate search quota' }, 503);
     if (quota.data !== true) return json({ error: 'Search limit reached. Try again in 15 minutes.' }, 429);
-    const providerName = (Deno.env.get('DISCOVERY_SEARCH_PROVIDER') ?? 'tavily').toLowerCase();
     let provider: SearchProvider;
     if (providerName === 'tavily') {
       const key = Deno.env.get('TAVILY_API_KEY');

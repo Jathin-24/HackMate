@@ -11,6 +11,8 @@ import 'presentation/add_hackathon_page.dart';
 import 'presentation/explore_page.dart';
 import 'presentation/settings_page.dart';
 import 'presentation/history_page.dart';
+import 'presentation/profile_page.dart';
+import 'presentation/edit_hackathon_page.dart';
 
 class HackMateApp extends ConsumerWidget {
   const HackMateApp({super.key});
@@ -24,7 +26,9 @@ class HackMateApp extends ConsumerWidget {
       GoRoute(path:'/explore',builder:(c,s)=>const ExplorePage()),
       GoRoute(path:'/settings',builder:(c,s)=>const SettingsPage()),
       GoRoute(path:'/history',builder:(c,s)=>const HistoryPage()),
+      GoRoute(path:'/profile',builder:(c,s)=>const ProfilePage()),
       GoRoute(path:'/hackathon/:id',builder:(c,s)=>HackathonPage(id:s.pathParameters['id']!)),
+      GoRoute(path:'/edit-hackathon/:id',builder:(c,s)=>EditHackathonPage(id:s.pathParameters['id']!)),
     ], redirect:(context,state){
       if(!configured && state.matchedLocation!='/setup') return '/setup';
       if(configured){ final session=Supabase.instance.client.auth.currentSession; if(session==null && state.matchedLocation!='/login') return '/login'; if(session!=null && state.matchedLocation=='/login') return '/home'; }

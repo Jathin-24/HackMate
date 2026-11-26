@@ -7,3 +7,5 @@ final repositoryProvider=Provider<HackathonRepository>((ref)=>HackathonRepositor
 final hackathonsProvider=FutureProvider<List<Hackathon>>((ref)=>ref.watch(repositoryProvider).listHackathons());
 final tasksProvider=FutureProvider.family<List<HackTask>,String>((ref,id)=>ref.watch(repositoryProvider).tasks(id));
 final resourcesProvider=FutureProvider.family<List<HackResource>,String>((ref,id)=>ref.watch(repositoryProvider).resources(id));
+
+final notesProvider=FutureProvider.family<List<HackNote>,String>((ref,id)=>ref.watch(repositoryProvider).notes(id));
