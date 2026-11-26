@@ -8,12 +8,13 @@ class Hackathon {
   static DateTime? _date(dynamic v) => v == null ? null : DateTime.tryParse(v.toString());
 }
 class HackTask {
-  const HackTask({required this.id, required this.hackathonId, required this.title, this.description, this.dueAt, this.priority = 'medium', this.isDone = false, this.parentId, this.roundName});
+  const HackTask({required this.id, required this.hackathonId, required this.title, this.description, this.dueAt, this.priority = 'medium', this.isDone = false, this.parentId, this.roundName, this.reminderMinutesBefore = 60});
   final String id, hackathonId, title, priority;
   final String? description, parentId, roundName;
   final DateTime? dueAt;
   final bool isDone;
-  factory HackTask.fromMap(Map<String,dynamic> m) => HackTask(id:m['id'], hackathonId:m['hackathon_id'], title:m['title'], description:m['description'], dueAt:m['due_at']==null?null:DateTime.tryParse(m['due_at']), priority:m['priority']??'medium', isDone:m['is_done']??false, parentId:m['parent_id'], roundName:m['round_name']);
+  final int reminderMinutesBefore;
+  factory HackTask.fromMap(Map<String,dynamic> m) => HackTask(id:m['id'], hackathonId:m['hackathon_id'], title:m['title'], description:m['description'], dueAt:m['due_at']==null?null:DateTime.tryParse(m['due_at']), priority:m['priority']??'medium', isDone:m['is_done']??false, parentId:m['parent_id'], roundName:m['round_name'], reminderMinutesBefore:(m['reminder_minutes_before'] as num?)?.toInt()??60);
 }
 class HackResource {
   const HackResource({required this.id, required this.hackathonId, required this.title, required this.url, this.kind='link'});
