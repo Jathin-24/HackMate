@@ -59,11 +59,16 @@ Deno.serve(async (req) => {
   const category = typeof input.category === 'string' ? input.category.trim().slice(0, 60) : '';
   const mode = typeof input.mode === 'string' ? input.mode : 'any';
   const location = typeof input.location === 'string' ? input.location.trim().slice(0, 80) : '';
+  const eligibility = typeof input.eligibility === 'string' ? input.eligibility.trim().slice(0, 80) : '';
+  const teamSize = typeof input.team_size === 'string' ? input.team_size.trim().slice(0, 40) : '';
+  const technology = typeof input.technology === 'string' ? input.technology.trim().slice(0, 80) : '';
+  const deadline = typeof input.deadline === 'string' ? input.deadline.trim().slice(0, 50) : '';
+  const prize = typeof input.prize === 'string' ? input.prize.trim().slice(0, 50) : '';
   const page = Number.isInteger(input.page) ? Number(input.page) : 0;
   if (query.length < 2 || page < 0 || page > 4 || !['any', 'online', 'offline', 'hybrid'].includes(mode))
     return json({ error: 'Query, page, or event mode is invalid' }, 400);
 
-  const terms = [query, 'hackathon', category, mode === 'any' ? '' : `${mode} event`, location].filter(Boolean);
+  const terms = [query, 'hackathon', category, mode === 'any' ? '' : `${mode} event`, location, eligibility, teamSize, technology, deadline, prize].filter(Boolean);
   const finalQuery = terms.join(' ');
   const cacheKey = await sha256(normalize(finalQuery));
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });

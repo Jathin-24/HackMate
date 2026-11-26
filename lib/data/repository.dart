@@ -1,9 +1,21 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/models.dart';
+import '../domain/discovery_event.dart';
 
 class HackathonRepository {
   HackathonRepository(this.client);
   final SupabaseClient client;
+  Future<DiscoveryPage> searchEvents({required String query, required String category, required String mode, required String location, required String eligibility, required String teamSize, required String technology, required String deadline, required String prize, required int page}) async {
+    final response = await client.functions.invoke('search-events', body: {
+      'query': query, 'category': category, 'mode': mode, 'location': location,
+      'eligibility': eligibility, 'team_size': teamSize, 'technology': technology, 'deadline': deadline, 'prize': prize, 'page': page,
+    });
+    if (response.status != 200 || response.data is! Map) {
+      final message = response.data is Map ? (response.data['error']?.toString() ?? 'Search failed') : 'Search failed';
+      throw Exception(message);
+    }
+    return DiscoveryPage.fromMap(Map<String, dynamic>.from(response.data as Map));
+  }
   Future<List<Hackathon>> listHackathons() async {
     final rows = await client.from('hackathons').select().order('created_at', ascending: false);
     final result=<Hackathon>[];
