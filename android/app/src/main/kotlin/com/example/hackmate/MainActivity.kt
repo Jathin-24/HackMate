@@ -17,6 +17,12 @@ class MainActivity: FlutterActivity() {
  override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); channel?.invokeMethod("onShare", sharedText(intent)) }
  private fun sharedText(intent: Intent?): String? {
   if (intent?.action != Intent.ACTION_SEND) return null
-  return intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+  val single = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+  if (!single.isNullOrBlank()) return single
+  if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+   val values = intent.getStringArrayListExtra(Intent.EXTRA_TEXT)
+   if (!values.isNullOrEmpty()) return values.joinToString(\"\n\")
+  }
+  return null
  }
 }
