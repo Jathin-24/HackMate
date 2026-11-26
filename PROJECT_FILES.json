@@ -1,0 +1,30 @@
+{
+  "name": "HackMate",
+  "version": "1.0.0",
+  "files": [
+    ".env.example",
+    ".gitignore",
+    "README.md",
+    "analysis_options.yaml",
+    "android/app/src/main/AndroidManifest.xml",
+    "android/app/src/main/kotlin/com/example/hackmate/MainActivity.kt",
+    "docs/IMPLEMENTATION_REPORT.md",
+    "docs/SECURITY.md",
+    "lib/app.dart",
+    "lib/application/providers.dart",
+    "lib/core/config.dart",
+    "lib/core/notifications.dart",
+    "lib/core/theme.dart",
+    "lib/data/repository.dart",
+    "lib/domain/models.dart",
+    "lib/main.dart",
+    "lib/presentation/add_hackathon_page.dart",
+    "lib/presentation/auth_page.dart",
+    "lib/presentation/hackathon_page.dart",
+    "lib/presentation/home_page.dart",
+    "pubspec.yaml",
+    "supabase/functions/extract-hackathon/index.ts",
+    "supabase/migrations/0001_initial_schema.sql",
+    "test/widget_test.dart"
+  ]
+}
