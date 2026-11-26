@@ -14,7 +14,7 @@ class DiscoveryEvent {
     content: map['content']?.toString() ?? '',
     sourceDomain: map['source_domain']?.toString() ?? Uri.tryParse(map['url']?.toString() ?? '')?.host ?? '',
     score: (map['score'] as num?)?.toDouble() ?? 0,
-    publishedDate: DateTime.tryParse(map['published_date']?.toString() ?? ''),
+    publishedDate: DateTime.tryParse(map['published_date']?.toString() ?? '')?.toLocal(),
   );
 }
 

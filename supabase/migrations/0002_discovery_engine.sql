@@ -33,7 +33,7 @@ create table if not exists public.discovery_usage (
 create or replace function public.consume_discovery_quota(p_user_id uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare
-  v_window timestamptz := date_trunc('hour', now()) + floor(extract(minute from now()) / 15) * interval '15 minutes';
+  v_window timestamptz := date_trunc('hour', now()) + floor(extract(minute from now()) / 15)::int * interval '15 minutes';
   v_count integer;
 begin
   if auth.uid() is not null and auth.uid() <> p_user_id then raise exception 'Not authorized'; end if;

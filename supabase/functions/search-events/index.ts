@@ -31,10 +31,17 @@ class TavilyProvider implements SearchProvider {
       return { title: String(r.title ?? '').slice(0, 240), url, content: String(r.content ?? '').slice(0, 5000),
         score: Number(r.score ?? 0), published_date: typeof r.published_date === 'string' ? r.published_date : null,
         source_domain: sourceDomain };
-    }).filter((r: SearchItem) => r.title && /^https?:\/\//i.test(r.url));
+    }).filter((r: SearchItem) => r.title && r.source_domain && /^https?:\/\//i.test(r.url));
   }
 }
 const normalize = (v: string) => v.toLowerCase().trim().replace(/\s+/g, ' ');
+const canonicalUrl = (raw: string) => {
+  const url = new URL(raw); url.hash = '';
+  for (const key of [...url.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$|ref$)/i.test(key)) url.searchParams.delete(key);
+  url.searchParams.sort();
+  if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/$/, '');
+  return url.toString();
+};
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -72,6 +79,8 @@ Deno.serve(async (req) => {
   const finalQuery = terms.join(' ');
   const providerName = (Deno.env.get('DISCOVERY_SEARCH_PROVIDER') ?? 'tavily').toLowerCase();
   const cacheKey = await sha256(`${providerName}|${normalize(finalQuery)}`);
+  if (providerName === 'tavily' && !Deno.env.get('TAVILY_API_KEY')) return json({ error: 'Tavily is not configured. Set TAVILY_API_KEY.' }, 503);
+  if (providerName !== 'tavily') return json({ error: `Search provider '${providerName}' is not implemented. Configure 'tavily'.` }, 501);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
   const { data: cached } = await admin.from('discovery_cache').select('payload,expires_at')
     .eq('cache_key', cacheKey).maybeSingle();
@@ -85,13 +94,8 @@ Deno.serve(async (req) => {
     if (quota.error) return json({ error: 'Could not validate search quota' }, 503);
     if (quota.data !== true) return json({ error: 'Search limit reached. Try again in 15 minutes.' }, 429);
     let provider: SearchProvider;
-    if (providerName === 'tavily') {
-      const key = Deno.env.get('TAVILY_API_KEY');
-      if (!key) return json({ error: 'Tavily is not configured. Set TAVILY_API_KEY.' }, 503);
-      provider = new TavilyProvider(key);
-    } else {
-      return json({ error: `Search provider '${providerName}' is not implemented. Configure 'tavily'.` }, 501);
-    }
+    const key = Deno.env.get('TAVILY_API_KEY')!;
+    provider = new TavilyProvider(key);
     try { items = await provider.search(finalQuery); }
     catch (error) {
       console.error('Discovery provider failure', error instanceof Error ? error.message : 'unknown');
@@ -100,7 +104,7 @@ Deno.serve(async (req) => {
     // De-duplicate by canonical URL; keep only event/hackathon-relevant hits.
     const seen = new Set<string>();
     items = items.filter((item) => {
-      const key = item.url.toLowerCase().replace(/\/$/, '').split('#')[0];
+      let key: string; try { key = canonicalUrl(item.url); } catch { return false; }
       if (seen.has(key)) return false;
       seen.add(key);
       return /hackathon|hack fest|coding challenge|innovation challenge/i.test(`${item.title} ${item.content}`);

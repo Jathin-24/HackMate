@@ -1,20 +1,37 @@
-# Implementation report
+# HackMate V1.5 implementation report
 
-## Included
-- Flutter app shell with warm pastel Material 3 theme and system light/dark selection.
-- Supabase email/password sign-in/sign-up/sign-out.
-- Dashboard listing active events and upcoming registration deadlines.
-- Manual hackathon creation and editable AI extraction form.
-- Supabase CRUD repository for hackathons, tasks, resources, and notes.
-- Task completion/deletion and derived progress display.
-- Private PostgreSQL schema with RLS, ownership triggers, and indexes.
-- Authenticated Gemini Edge Function with JSON schema output and uncertainty handling.
-- Android `ACTION_SEND` manifest/native entry point.
-- Local notification initialization/scheduling service.
-- README, ER diagram, architecture diagram, and basic configuration tests.
+## Delivered in source
 
-## Not verified in this environment
-Flutter/Dart are not installed. No compile, analyzer, widget test, device test, backend deployment, Gemini call, or FCM delivery was executed. Treat this as a substantial V1 implementation baseline, not a signed-off production release.
+- Existing V1 source retained and imported as a Git baseline commit.
+- V1.5 Explore screen and authenticated Tavily search Edge Function.
+- Server-side six-hour cache, per-user rate limit, pagination, result URL deduplication, and explicit unverified status.
+- Event preview/import through the existing Gemini extraction function.
+- Public HTTPS page extraction through Tavily Extract; private PDF upload and Gemini PDF extraction with an 8 MB limit.
+- Extraction metadata, evidence excerpts, uncertainty list, generated round tasks, and source links.
+- Android text/URL share handoff.
+- Task editing, subtasks, round association, local reminders, overdue reminder, reminder preferences.
+- Private PDF resources, external resource links, notes CRUD, history, project/achievement fields, profile display name and password reset UI.
+- Migrations `0002_discovery_engine.sql` through `0007_task_parent_ownership.sql`.
 
-## Material gaps
-PDF extraction, URL crawling, end-to-end share payload routing, complete task editing/subtasks, round management, per-field citations/confidence, notification UI/preferences and task scheduling, FCM registration/delivery, iOS share extension, profile settings, account deletion, and full history/achievement UI remain outstanding. These are explicitly listed in README.
+## Git history
+
+The repository contains one baseline import commit followed by separate feature/fix commits. Run `git log --oneline --decorate` to inspect the sequence. The release tag is `v1.5.0`.
+
+## Verification performed here
+
+- Source archive extraction and file-tree inspection.
+- Git repository initialization and clean working tree checks.
+- TypeScript transpile syntax checks for both Edge Functions.
+- Diff whitespace checks and final ZIP integrity check.
+
+## Not verified here
+
+Flutter/Dart SDK is absent. No `flutter pub get`, `flutter analyze`, `flutter test`, Android APK build, physical-device share/notification test, live Supabase migration, Edge Function deployment, Gemini/Tavily API call, or multi-user RLS test was possible. Do not interpret source presence as a passing runtime test.
+
+## Deferred
+
+- Firebase project setup and FCM remote delivery.
+- iOS Share Extension.
+- SerpApi adapter implementation (Tavily is the only active provider).
+- Organizer verification and platform event publishing.
+- Account deletion/data export and production integration tests.

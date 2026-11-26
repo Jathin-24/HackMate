@@ -9,3 +9,10 @@ build/
 key.properties
 .idea/
 .vscode/
+android/local.properties
+.gradle/
+android/.gradle/
+supabase/.temp/
+.env.*
+!.env.example
+!supabase/functions/.env.example

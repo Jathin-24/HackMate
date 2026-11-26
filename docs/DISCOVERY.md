@@ -18,7 +18,7 @@ supabase secrets set DISCOVERY_SEARCH_PROVIDER=tavily
 supabase functions deploy search-events
 ```
 
-`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are provided to Supabase Edge Functions by the Supabase runtime. Do not add the service-role key or Tavily key to Flutter `.env`, `--dart-define`, or source control.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are provided to Supabase Edge Functions by the Supabase runtime. AI extraction is separately limited to 30 calls per user per UTC day by migration `0006_ai_extraction_quota.sql`. Do not add the service-role key or Tavily key to Flutter `.env`, `--dart-define`, or source control.
 
 ## Search behavior and cost controls
 
