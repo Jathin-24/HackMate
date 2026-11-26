@@ -11,13 +11,35 @@ serve(async (req)=>{
   const auth=req.headers.get("Authorization"); if(!auth) return new Response(JSON.stringify({error:"Unauthorized"}),{status:401,headers:{...cors,"Content-Type":"application/json"}});
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_ANON_KEY")!,{global:{headers:{Authorization:auth}}});
   const {data:{user},error}=await supabase.auth.getUser(); if(error||!user) return new Response(JSON.stringify({error:"Unauthorized"}),{status:401,headers:{...cors,"Content-Type":"application/json"}});
-  const body=await req.json(); const source=String(body.source_text??"").slice(0,30000); if(source.trim().length<20) return new Response(JSON.stringify({error:"Provide at least 20 characters of source text."}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
+  const body=await req.json(); let source=String(body.source_text??"").slice(0,30000); const sourceUrl=typeof body.source_url==="string"?body.source_url.slice(0,2048):null;
+  let pdfPart: Record<string,unknown>|null=null;
+  if (body.storage_path) {
+    const path=String(body.storage_path);
+    if (!path.startsWith(`${user.id}/`) || path.includes('..') || path.length>512) return new Response(JSON.stringify({error:"Invalid source file path."}),{status:403,headers:{...cors,"Content-Type":"application/json"}});
+    const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); if(!serviceKey) throw new Error("Storage access is not configured");
+    const fileResponse=await fetch(`${Deno.env.get("SUPABASE_URL")}/storage/v1/object/event-sources/${path.split('/').map(encodeURIComponent).join('/')}`,{headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`}});
+    if(!fileResponse.ok) throw new Error("Could not read uploaded PDF");
+    const bytes=new Uint8Array(await fileResponse.arrayBuffer()); if(bytes.length>8*1024*1024) return new Response(JSON.stringify({error:"PDF must be 8 MB or smaller."}),{status:413,headers:{...cors,"Content-Type":"application/json"}});
+    let binary=""; for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+    pdfPart={inline_data:{mime_type:"application/pdf",data:btoa(binary)}};
+  }
+  if (sourceUrl && !pdfPart) {
+    let parsed:URL; try { parsed=new URL(sourceUrl); } catch { return new Response(JSON.stringify({error:"Source URL is invalid."}),{status:400,headers:{...cors,"Content-Type":"application/json"}}); }
+    if (parsed.protocol!=="https:" || parsed.username || parsed.password || !parsed.hostname || parsed.hostname==="localhost" || parsed.hostname.endsWith(".local")) return new Response(JSON.stringify({error:"Only public HTTPS event URLs are supported."}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
+    const tavilyKey=Deno.env.get("TAVILY_API_KEY");
+    if (tavilyKey) {
+      try { const page=await fetch("https://api.tavily.com/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:tavilyKey,urls:[sourceUrl],extract_depth:"basic",include_images:false}),signal:AbortSignal.timeout(15000)});
+        if(page.ok){const payload=await page.json();const extracted=payload.results?.[0]?.raw_content;if(typeof extracted==="string"&&extracted.trim())source=`${source}\n\n${extracted.slice(0,25000)}`;}
+      } catch { /* retain supplied snippet; manual source text remains usable */ }
+    }
+  }
+  if(source.trim().length<20 && !pdfPart) return new Response(JSON.stringify({error:"Provide event text, a public HTTPS event URL, or a PDF."}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
   const key=Deno.env.get("GEMINI_API_KEY"); if(!key) throw new Error("AI extraction is not configured");
-  const prompt=`Extract only facts explicitly supported by the source. Do not infer or invent dates, requirements, prizes, or organizer. For missing scalar fields return an empty string. Keep uncertain items in uncertainties. Preserve source wording for requirements. Source:
-${source}`;
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0.1}})});
+  const prompt=`Extract only facts explicitly supported by the supplied source. Do not infer or invent dates, requirements, prizes, organizer, eligibility, or team size. For missing scalar fields return an empty string. Keep uncertain items in uncertainties. Preserve source wording for requirements. Cite supporting source excerpts where possible. Source text:\n${source}`;
+  const parts:Record<string,unknown>[]=[{text:prompt}]; if(pdfPart) parts.push(pdfPart);
+  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0.1}})});
   if(!response.ok) throw new Error(`Gemini request failed (${response.status})`);
   const payload=await response.json(); const text=payload.candidates?.[0]?.content?.parts?.[0]?.text; if(!text) throw new Error("AI returned no structured result");
-  const extracted=JSON.parse(text); return new Response(JSON.stringify({data:extracted,source_reference:body.source_url??null,review_required:true}),{headers:{...cors,"Content-Type":"application/json"}});
+  const extracted=JSON.parse(text); return new Response(JSON.stringify({data:extracted,source_reference:sourceUrl,storage_path:body.storage_path??null,review_required:true}),{headers:{...cors,"Content-Type":"application/json"}});
  } catch(e) { console.error("extract-hackathon failed",e instanceof Error?e.message:"unknown"); return new Response(JSON.stringify({error:"Extraction failed. You can enter the event details manually."}),{status:500,headers:{...cors,"Content-Type":"application/json"}}); }
 });
