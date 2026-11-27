@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:file_picker/file_picker.dart';
@@ -89,8 +90,109 @@ class HackathonPage extends ConsumerWidget {
     );
   }
 }
-class _HistoryDetails extends ConsumerWidget {const _HistoryDetails({required this.hackathon,required this.id});final Hackathon hackathon;final String id;
- @override Widget build(BuildContext context,WidgetRef ref)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Divider(),Text('Project & achievement',style:Theme.of(context).textTheme.titleMedium),if(hackathon.projectUrl!=null)TextButton.icon(onPressed:()=>launchUrl(Uri.parse(hackathon.projectUrl!),mode:LaunchMode.externalApplication),icon:const Icon(Icons.open_in_new),label:const Text('Open project')),if(hackathon.achievement!=null)Text(hackathon.achievement!),Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{final project=TextEditingController(text:hackathon.projectUrl??'');final achievement=TextEditingController(text:hackathon.achievement??'');final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Project details'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:project,decoration:const InputDecoration(labelText:'Project / demo URL')),TextField(controller:achievement,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Achievement / outcome'))]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))]));if(ok==true){final uri=Uri.tryParse(project.text.trim());if(project.text.trim().isNotEmpty&&(uri==null||(uri.scheme!='https'&&uri.scheme!='http'))){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter a valid project URL.')));return;}await ref.read(repositoryProvider).updateHackathon(id,{'project_url':project.text.trim().isEmpty?null:project.text.trim(),'achievement':achievement.text.trim().isEmpty?null:achievement.text.trim()});ref.invalidate(hackathonsProvider);}project.dispose();achievement.dispose();},icon:const Icon(Icons.edit_outlined),label:const Text('Add / edit project details')))]);
+class _HistoryDetails extends ConsumerWidget {
+  const _HistoryDetails({required this.hackathon, required this.id});
+
+  final Hackathon hackathon;
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Divider(),
+      Text(
+        'Project & achievement',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      if (hackathon.projectUrl != null)
+        TextButton.icon(
+          onPressed: () => launchUrl(
+            Uri.parse(hackathon.projectUrl!),
+            mode: LaunchMode.externalApplication,
+          ),
+          icon: const Icon(Icons.open_in_new),
+          label: const Text('Open project'),
+        ),
+      if (hackathon.achievement != null) Text(hackathon.achievement!),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () async {
+            final project = TextEditingController(
+              text: hackathon.projectUrl ?? '',
+            );
+            final achievement = TextEditingController(
+              text: hackathon.achievement ?? '',
+            );
+            try {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Project details'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: project,
+                        decoration: const InputDecoration(
+                          labelText: 'Project / demo URL',
+                        ),
+                      ),
+                      TextField(
+                        controller: achievement,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          labelText: 'Achievement / outcome',
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+              );
+              if (!context.mounted || ok != true) return;
+
+              final projectUrl = project.text.trim();
+              final uri = Uri.tryParse(projectUrl);
+              if (projectUrl.isNotEmpty &&
+                  (uri == null ||
+                      (uri.scheme != 'https' && uri.scheme != 'http'))) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Enter a valid project URL.')),
+                );
+                return;
+              }
+
+              await ref.read(repositoryProvider).updateHackathon(id, {
+                'project_url': projectUrl.isEmpty ? null : projectUrl,
+                'achievement': achievement.text.trim().isEmpty
+                    ? null
+                    : achievement.text.trim(),
+              });
+              if (!context.mounted) return;
+              ref.invalidate(hackathonsProvider);
+            } finally {
+              project.dispose();
+              achievement.dispose();
+            }
+          },
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Add / edit project details'),
+        ),
+      ),
+    ],
+  );
 }
 class _Info extends StatelessWidget{const _Info({required this.label,required this.value});final String label,value;@override Widget build(BuildContext context)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(label,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(value));}
 class _Tasks extends ConsumerWidget {
@@ -110,7 +212,7 @@ class _Tasks extends ConsumerWidget {
 
 Future<Map<String,dynamic>?> _taskEditor(BuildContext context,{dynamic initial,String? parentId})async{
  final title=TextEditingController(text:initial?.title??'');final description=TextEditingController(text:initial?.description??'');final round=TextEditingController(text:initial?.roundName??'');String priority=initial?.priority??'medium';DateTime? due=initial?.dueAt;int reminder=initial?.reminderMinutesBefore??NotificationService.instance.defaultMinutesBefore;
- final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setState)=>AlertDialog(title:Text(parentId!=null?'New subtask':initial==null?'New task':'Edit task'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:title,decoration:const InputDecoration(labelText:'Task title *')),TextField(controller:description,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Description')),TextField(controller:round,decoration:const InputDecoration(labelText:'Round (optional)')),const SizedBox(height:8),DropdownButtonFormField<String>(value:priority,decoration:const InputDecoration(labelText:'Priority'),items:const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'urgent',child:Text('Urgent'))],onChanged:(v)=>setState(()=>priority=v??'medium')),ListTile(contentPadding:EdgeInsets.zero,title:const Text('Due date'),subtitle:Text(due==null?'No due date':DateFormat.yMMMd().format(due!)),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final picked=await showDatePicker(context:ctx,firstDate:DateTime.now().subtract(const Duration(days:365)),lastDate:DateTime.now().add(const Duration(days:3650)),initialDate:due??DateTime.now());if(picked!=null)setState(()=>due=DateTime(picked.year,picked.month,picked.day,9));})),DropdownButtonFormField<int>(value:reminder,decoration:const InputDecoration(labelText:'Local reminder'),items:const [DropdownMenuItem(value:0,child:Text('Off')),DropdownMenuItem(value:15,child:Text('15 minutes before')),DropdownMenuItem(value:30,child:Text('30 minutes before')),DropdownMenuItem(value:60,child:Text('1 hour before')),DropdownMenuItem(value:1440,child:Text('1 day before')),DropdownMenuItem(value:2880,child:Text('2 days before'))],onChanged:(v)=>setState(()=>reminder=v??60))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(title.text.trim().isEmpty)return;Navigator.pop(ctx,{'title':title.text.trim(),'description':description.text.trim().isEmpty?null:description.text.trim(),'priority':priority,'due_at':due?.toUtc().toIso8601String(),'reminder_minutes_before':reminder,'parent_id':parentId??initial?.parentId,'round_name':round.text.trim().isEmpty?null:round.text.trim(),'is_done':initial?.isDone??false});},child:const Text('Save'))])));
+ final result=await showDialog<Map<String,dynamic>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setState)=>AlertDialog(title:Text(parentId!=null?'New subtask':initial==null?'New task':'Edit task'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:title,decoration:const InputDecoration(labelText:'Task title *')),TextField(controller:description,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Description')),TextField(controller:round,decoration:const InputDecoration(labelText:'Round (optional)')),const SizedBox(height:8),DropdownButtonFormField<String>(initialValue:priority,decoration:const InputDecoration(labelText:'Priority'),items:const [DropdownMenuItem(value:'low',child:Text('Low')),DropdownMenuItem(value:'medium',child:Text('Medium')),DropdownMenuItem(value:'high',child:Text('High')),DropdownMenuItem(value:'urgent',child:Text('Urgent'))],onChanged:(v)=>setState(()=>priority=v??'medium')),ListTile(contentPadding:EdgeInsets.zero,title:const Text('Due date'),subtitle:Text(due==null?'No due date':DateFormat.yMMMd().format(due!)),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final picked=await showDatePicker(context:ctx,firstDate:DateTime.now().subtract(const Duration(days:365)),lastDate:DateTime.now().add(const Duration(days:3650)),initialDate:due??DateTime.now());if(picked!=null)setState(()=>due=DateTime(picked.year,picked.month,picked.day,9));})),DropdownButtonFormField<int>(initialValue:reminder,decoration:const InputDecoration(labelText:'Local reminder'),items:const [DropdownMenuItem(value:0,child:Text('Off')),DropdownMenuItem(value:15,child:Text('15 minutes before')),DropdownMenuItem(value:30,child:Text('30 minutes before')),DropdownMenuItem(value:60,child:Text('1 hour before')),DropdownMenuItem(value:1440,child:Text('1 day before')),DropdownMenuItem(value:2880,child:Text('2 days before'))],onChanged:(v)=>setState(()=>reminder=v??60))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),FilledButton(onPressed:(){if(title.text.trim().isEmpty)return;Navigator.pop(ctx,{'title':title.text.trim(),'description':description.text.trim().isEmpty?null:description.text.trim(),'priority':priority,'due_at':due?.toUtc().toIso8601String(),'reminder_minutes_before':reminder,'parent_id':parentId??initial?.parentId,'round_name':round.text.trim().isEmpty?null:round.text.trim(),'is_done':initial?.isDone??false});},child:const Text('Save'))])));
  title.dispose();description.dispose();round.dispose();return result;
 }
 class _Resources extends ConsumerWidget {

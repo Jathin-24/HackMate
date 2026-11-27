@@ -16,3 +16,4 @@ supabase/.temp/
 .env.*
 !.env.example
 !supabase/functions/.env.example
+node_modules/

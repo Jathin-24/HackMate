@@ -11,7 +11,10 @@ Future<void> main() async {
   final config = AppConfig.fromEnvironment();
   await ShareIntentService.instance.initialize();
   if (config.isConfigured) {
-    await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
+    await Supabase.initialize(
+      url: config.supabaseUrl,
+      publishableKey: config.supabaseAnonKey,
+    );
     await NotificationService.instance.initialize();
   }
   runApp(const ProviderScope(child: HackMateApp()));
